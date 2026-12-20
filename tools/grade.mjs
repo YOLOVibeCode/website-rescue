@@ -26,8 +26,9 @@ export function gradeHtml(html, { https, ms, phone }) {
   // What a visitor can read: no scripts, styles or comments (font licenses carry old years).
   const visible = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ');
 
-  if (!https) add(25, 'Browsers warn visitors that the site is "Not secure".', 'no working HTTPS', 'browsers warn people that your website is "Not secure"');
+  // Order matters: the first reason becomes the opening line of the call script.
   if (!/<meta[^>]+name=["']?viewport/i.test(html)) add(25, 'On a phone the page shows tiny and zoomed out.', 'no viewport meta tag', 'your website is really hard to read on a phone');
+  if (!https) add(25, 'Browsers warn visitors that the site is "Not secure".', 'no working HTTPS', 'browsers warn people that your website is "Not secure"');
 
   const title = (html.match(/<title[^>]*>([^<]*)/i)?.[1] || '').trim();
   if (!title || /^(your business|home|untitled|my site|welcome|index)$/i.test(title)) {

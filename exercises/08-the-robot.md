@@ -38,4 +38,8 @@ Keep these settings in a `.env` file or your password manager, never in the code
 
 ## How much it costs
 
-Each site is six Claude Code requests. On a Claude subscription that comes out of the plan's usage, so start with `--top 3` and see how much of your limit it uses before you go bigger.
+Each site is six Claude Code requests, and in our test one site took about 18 minutes from start to finish. On a Claude subscription that comes out of the plan's usage, so start with `--top 3` and see how much of your limit it uses before you go bigger.
+
+## What our test run did
+
+On the practice site, the robot caught both planted traps (two different sets of hours, and a spring special that expired in 2011), left 10 `[ASK OWNER]` tags instead of guessing, and passed every check. It also added a "Licensed and insured" line tagged `[ASK OWNER]`. Not a lie, but a claim an owner could leave up by accident, which is why a parent reads every page before it goes online.

@@ -71,3 +71,8 @@ test('exercise 3 shows every prompt word for word', async () => {
     assert.ok(ex.includes((await readFile(new URL(f, dir), 'utf8')).trimEnd()), `exercise 3 is out of date for ${f}`);
   }
 });
+
+test('the call script opens with the phone problem when there is one', () => {
+  const g = gradeHtml(practice, { https: false, ms: 200 });
+  assert.match(g.reasons[0].say, /phone/);
+});

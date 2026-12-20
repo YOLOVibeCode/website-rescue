@@ -6,6 +6,8 @@ The loop is simple. Find a local business whose website is missing, old, or hard
 
 Once you have done one by hand, a robot runs the same steps for a whole area and sends a "ready" message, and a call board lines up the calls with a script for each one.
 
+![Before and after: the practice site on a phone, and the robot's preview](docs/before-after.png)
+
 ## Start here
 
 | Step | Exercise | You come away with |
@@ -43,6 +45,10 @@ test/           npm test
 | `npm run rebuild -- --you Sam --top 3` | The robot: saves, rebuilds and checks the best leads, then sends one message |
 | `npm run board` | The call board at http://localhost:4321 |
 | `npm run notify -- "message"` | Tests your message setup |
+
+<img src="docs/call-board.png" alt="The call board on a phone" width="320">
+
+To try the board with a different list (a demo, or a second town), set `LEADS_FILE=path/to/leads.json` before any command.
 
 ## The rules
 
