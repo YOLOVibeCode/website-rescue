@@ -1,0 +1,1 @@
+Write before-after.md: five short bullet points comparing the old site with the new one, written for the owner of {{BUSINESS}}, who is busy and not a computer person. Talk about what customers notice: reading it on a phone, finding the phone number, looking trustworthy, loading fast, showing up on Google. No technical words. Every point must be true for these two sites.

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Call board | Website Rescue</title>
+<style>
+  :root { --ink:#1d2433; --quiet:#5b6475; --line:#dfe3ea; --bg:#f6f7f9; --card:#fff; --accent:#1f6feb; --good:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:2; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .top { display:flex; justify-content:space-between; gap:12px; align-items:start; }
+  .name { font-size:18px; font-weight:650; margin:0; }
+  .meta { color:var(--quiet); font-size:14px; }
+  .score { font-weight:700; border-radius:8px; padding:2px 8px; font-size:14px; white-space:nowrap; }
+  .hot { background:#ffebe9; color:var(--bad); } .warm { background:#fff8c5; color:var(--warn); } .cool { background:#eef1f5; color:var(--quiet); }
+  .status { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); }
+  ul.why { margin:8px 0; padding-left:20px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+  .btn.call { background:var(--good); border-color:var(--good); color:#fff; font-size:18px; }
+  .btn[disabled] { opacity:.45; cursor:not-allowed; }
+  details { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  summary { cursor:pointer; font-weight:600; min-height:32px; }
+  .script table { border-collapse:collapse; width:100%; font-size:14px; }
+  .script th, .script td { border:1px solid var(--line); padding:6px; text-align:left; vertical-align:top; }
+  .script h2 { font-size:16px; margin:16px 0 4px; }
+  .outcomes { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-top:8px; }
+  .outcomes .btn { font-size:14px; }
+  .sold { border-color:var(--good); color:var(--good); } .dnc { border-color:var(--bad); color:var(--bad); }
+  textarea, input { width:100%; font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; }
+  label { font-size:14px; color:var(--quiet); display:block; margin-top:8px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .history { font-size:14px; color:var(--quiet); margin:8px 0 0; padding-left:20px; }
+  .settings { display:grid; gap:4px; }
+  .empty { text-align:center; color:var(--quiet); padding:32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Call board</h1>
+  <div class="tabs" role="group" aria-label="Show">
+    <button data-view="ready" aria-pressed="true">Ready to call</button>
+    <button data-view="callback" aria-pressed="false">Call back</button>
+    <button data-view="won" aria-pressed="false">Sold</button>
+    <button data-view="all" aria-pressed="false">All leads</button>
+    <button data-view="settings" aria-pressed="false">My details</button>
+  </div>
+</header>
+<main id="list"><p class="empty">Loading leads...</p></main>
+
+<script>
+const SETTINGS_KEY = 'website-rescue-settings';
+const defaults = { you: '', parent: 'dad', price: '$350', monthly: '$20', callback: '' };
+let settings = { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+let leads = [];
+let script = '';
+let view = 'ready';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const town = (l) => (l.address || '').split(', ').slice(-2, -1)[0] || l.area || 'town';
+const previewOf = (l) => l.previewUrl || '';
+const today = () => new Date().toISOString().slice(0, 10);
+
+function bucket(l) {
+  if (l.doNotCall || l.status === 'do-not-call') return 'dnc';
+  if (l.status === 'sold') return 'won';
+  if (l.status === 'closed') return 'closed';
+  if (l.status === 'call-back' || l.status === 'interested') return 'callback';
+  if (l.status === 'ready' || l.previewUrl) return 'ready';
+  return 'other';
+}
+
+// A very small Markdown reader: headings, numbered and bulleted lists, tables, bold.
+function md(text) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const out = []; let list = null; let table = null;
+  const close = () => { if (list) out.push(`</${list}>`); if (table) out.push('</table>'); list = null; table = null; };
+  for (const line of text.split('\n')) {
+    const t = line.trim();
+    if (!t) { close(); continue; }
+    if (t.startsWith('|')) {
+      if (/^\|\s*-/.test(t)) continue;
+      const cells = t.slice(1, -1).split('|').map((c) => inline(c.trim()));
+      if (!table) { close(); out.push('<table><tr>' + cells.map((c) => `<th>${c}</th>`).join('') + '</tr>'); table = true; }
+      else out.push('<tr>' + cells.map((c) => `<td>${c}</td>`).join('') + '</tr>');
+      continue;
+    }
+    if (t.startsWith('# ')) { close(); continue; }
+    if (t.startsWith('## ')) { close(); out.push(`<h2>${inline(t.slice(3))}</h2>`); continue; }
+    const num = t.match(/^\d+\.\s+(.*)/), bul = t.match(/^-\s+(.*)/);
+    if (num || bul) {
+      const kind = num && !line.startsWith(' ') ? 'ol' : 'ul';
+      if (list !== kind) { close(); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li>${inline((num || bul)[1])}</li>`); continue;
+    }
+    close(); out.push(`<p>${inline(t)}</p>`);
+  }
+  close();
+  return out.join('');
+}
+
+function fill(text, l) {
+  const reason = l.grade?.reasons?.find((r) => r.say)?.say || 'a few things on your website that could be easier for customers';
+  const map = { YOUR_NAME: settings.you || 'your first name', TOWN: town(l), PROBLEM: reason, PRICE: settings.price, MONTHLY: settings.monthly,
+    PARENT: settings.parent, CALLBACK_NUMBER: settings.callback || 'the business line', BUSINESS: l.name, PREVIEW_LINK: previewOf(l) || '(preview link)' };
+  return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => map[k] ?? m);
+}
+
+function card(l) {
+  const s = l.grade?.score;
+  const heat = s >= 40 ? 'hot' : s >= 20 ? 'warm' : 'cool';
+  const phone = (l.phone || '').split(';')[0].trim();
+  const due = l.followUp && l.followUp <= today() ? ` · call back due ${esc(l.followUp)}` : l.followUp ? ` · call back ${esc(l.followUp)}` : '';
+  const preview = previewOf(l);
+  const local = `/sites/${encodeURIComponent(l.slug)}/index.html`;
+  const blocked = bucket(l) === 'dnc';
+  return `<article class="card" data-slug="${esc(l.slug)}">
+    <div class="top">
+      <div><p class="name">${esc(l.name)}</p><div class="meta">${esc(l.address || l.area || '')}</div>
+        <div class="status">${esc(blocked ? 'do not call' : l.status || 'found')}${due}</div></div>
+      ${s == null ? '' : `<span class="score ${heat}" title="Rescue score">${s}</span>`}
+    </div>
+    ${l.grade?.reasons?.length ? `<ul class="why">${l.grade.reasons.map((r) => `<li>${esc(r.plain)}</li>`).join('')}</ul>` : ''}
+    <div class="actions">
+      ${phone && !blocked ? `<a class="btn call" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">Call ${esc(phone)}</a>` : ''}
+      ${preview ? `<a class="btn" href="${esc(preview)}" target="_blank" rel="noopener">Open preview</a>` : `<a class="btn" href="${local}" target="_blank" rel="noopener">Local preview</a>`}
+      <a class="btn" href="${esc(l.website)}" target="_blank" rel="noopener">Old site</a>
+    </div>
+    ${preview ? '' : '<p class="meta">The preview is not online yet. A parent puts it online, then pastes the link below.</p>'}
+    <details><summary>Call script</summary><div class="script">${script ? md(fill(script, l)) : '<p>Script not found.</p>'}</div></details>
+    <details ${blocked ? '' : 'open'}><summary>Log this call</summary>
+      <div class="outcomes">
+        <button class="btn" data-out="no-answer">No answer</button>
+        <button class="btn" data-out="voicemail">Left voicemail</button>
+        <button class="btn" data-out="call-back">Call back later</button>
+        <button class="btn" data-out="interested">Interested, sent link</button>
+        <button class="btn sold" data-out="sold">Sold!</button>
+        <button class="btn" data-out="not-interested">Not interested</button>
+        <button class="btn dnc" data-out="do-not-call">Do not call</button>
+      </div>
+      <div class="row"><div><label>Note</label><textarea rows="2" data-field="note" placeholder="Talked to Maria, wants a menu page"></textarea></div>
+      <div><label>Call back on</label><input type="date" data-field="followUp" value="${esc(l.followUp || '')}"></div></div>
+      ${(l.calls || []).length ? `<ol class="history">${l.calls.map((c) => `<li>${esc(c.at.slice(0, 10))}: ${esc(c.outcome)}${c.note ? ' · ' + esc(c.note) : ''}</li>`).join('')}</ol>` : ''}
+    </details>
+    <details><summary>Preview link (for a parent)</summary>
+      <label>Paste the online preview link after deploying it</label>
+      <div class="row"><input data-field="previewUrl" placeholder="https://..." value="${esc(preview)}"><button class="btn" data-act="save-preview">Save link</button></div>
+    </details>
+  </article>`;
+}
+
+function settingsView() {
+  return `<section class="card settings"><p class="name">My details</p><p class="meta">These fill in the call script. They stay on this device.</p>
+    <label>My first name<input data-set="you" value="${esc(settings.you)}"></label>
+    <label>What I call my parent on the phone ("my dad", "my mom")<input data-set="parent" value="${esc(settings.parent)}"></label>
+    <label>Price to switch the site on<input data-set="price" value="${esc(settings.price)}"></label>
+    <label>Optional monthly care price<input data-set="monthly" value="${esc(settings.monthly)}"></label>
+    <label>Call-back number to give out (the business line, never your own cell)<input data-set="callback" value="${esc(settings.callback)}"></label></section>`;
+}
+
+function render() {
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  const list = document.getElementById('list');
+  if (view === 'settings') { list.innerHTML = settingsView(); return; }
+  const shown = leads
+    .filter((l) => view === 'all' || bucket(l) === view)
+    .sort((a, b) => (a.followUp || '9') .localeCompare(b.followUp || '9') || (b.grade?.score ?? -1) - (a.grade?.score ?? -1));
+  const empty = { ready: 'No previews ready yet. Run the robot (npm run rebuild) or build one by hand.', callback: 'No call-backs waiting.', won: 'No sales yet. Your first one is coming.', all: 'No leads yet. Run npm run find, then npm run grade.' };
+  list.innerHTML = shown.length ? shown.map(card).join('') : `<p class="empty">${empty[view]}</p>`;
+}
+
+async function post(path, data) {
+  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+document.addEventListener('click', async (e) => {
+  const tab = e.target.closest('[data-view]');
+  if (tab) { view = tab.dataset.view; render(); return; }
+  const art = e.target.closest('article[data-slug]');
+  if (!art) return;
+  const slug = art.dataset.slug;
+  const out = e.target.closest('[data-out]');
+  try {
+    if (out) {
+      if (out.dataset.out === 'do-not-call' && !confirm('Mark as Do Not Call? Nobody will call them again.')) return;
+      const updated = await post('/api/call', { slug, outcome: out.dataset.out, note: art.querySelector('[data-field=note]').value, followUp: art.querySelector('[data-field=followUp]').value });
+      leads = leads.map((l) => (l.slug === slug ? updated : l));
+      if (out.dataset.out === 'sold') alert('Nice work! Tell your parent now so they can send the invoice.');
+      render();
+    }
+    if (e.target.closest('[data-act=save-preview]')) {
+      const updated = await post('/api/preview', { slug, previewUrl: art.querySelector('[data-field=previewUrl]').value.trim() });
+      leads = leads.map((l) => (l.slug === slug ? updated : l));
+      render();
+    }
+  } catch (err) { alert('That did not save: ' + err.message); }
+});
+
+document.addEventListener('input', (e) => {
+  const key = e.target.dataset.set;
+  if (!key) return;
+  settings[key] = e.target.value;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+});
+
+(async () => {
+  const [l, s] = await Promise.all([fetch('/leads.json').then((r) => r.json()), fetch('/templates/call-script.md').then((r) => (r.ok ? r.text() : ''))]);
+  leads = l; script = s;
+  if (!settings.you) view = 'settings';
+  render();
+})();
+</script>
+</body>
+</html>

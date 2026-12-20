@@ -1,0 +1,7 @@
+node_modules/
+# Your real leads and rebuilt sites stay on your computer.
+leads.json
+sites/*
+!sites/.gitkeep
+.env
+.DS_Store

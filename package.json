@@ -1,0 +1,19 @@
+{
+  "name": "website-rescue",
+  "version": "0.1.0",
+  "description": "A workbook and toolkit for teenagers to rebuild local business websites with AI, pitch them, and get paid.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "practice": "node tools/practice.mjs",
+    "find": "node tools/find.mjs",
+    "grade": "node tools/grade.mjs",
+    "save": "node tools/save.mjs",
+    "rebuild": "node tools/rebuild.mjs",
+    "notify": "node tools/notify.mjs",
+    "board": "node tools/board.mjs",
+    "test": "node --test test/"
+  },
+  "license": "MIT"
+}
