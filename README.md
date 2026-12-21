@@ -42,7 +42,7 @@ test/           npm test
 | `npm run find -- --near "Town, ST" --km 8` | Finds local businesses with websites on OpenStreetMap, skipping chains |
 | `npm run grade` | Scores every website from 0 to 100; 40 and up is worth a rebuild |
 | `npm run save -- <url> --name "..." --town "..."` | Copies an old site into `sites/<name>/` for Claude to read |
-| `npm run rebuild -- --you Sam --top 3` | The robot: saves, rebuilds and checks the best leads, then sends one message |
+| `npm run rebuild -- --you Sam --top 1` | The robot: saves, rebuilds and checks the best lead, then sends one message |
 | `npm run board` | The call board at http://localhost:4321 |
 | `npm run notify -- "message"` | Tests your message setup |
 

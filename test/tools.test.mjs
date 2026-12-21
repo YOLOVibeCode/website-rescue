@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { gradeHtml } from '../tools/grade.mjs';
 import { cleanHtml, wordCount } from '../tools/save.mjs';
-import { fillPrompt, checkPreview } from '../tools/rebuild.mjs';
+import { fillPrompt, checkPreview, pickLeads } from '../tools/rebuild.mjs';
 import { slugFor, mergeLeads } from '../tools/lib.mjs';
 
 const practice = await readFile(new URL('../practice-site/index.html', import.meta.url), 'utf8');
@@ -75,4 +75,23 @@ test('exercise 3 shows every prompt word for word', async () => {
 test('the call script opens with the phone problem when there is one', () => {
   const g = gradeHtml(practice, { https: false, ms: 200 });
   assert.match(g.reasons[0].say, /phone/);
+});
+
+test('the robot takes one lead at a time and comes back for typed facts', () => {
+  const lead = (slug, score, status, extra = {}) => ({ slug, status, grade: { score }, ...extra });
+  const leads = [
+    lead('thin-truck', 60, 'needs-facts'),
+    lead('grill', 60, 'graded'),
+    lead('plumber', 45, 'graded'),
+    lead('asked-us-not-to', 90, 'graded', { doNotCall: true }),
+    lead('chain', 60, 'skipped'),
+    lead('done', 80, 'ready'),
+    lead('low', 20, 'graded'),
+  ];
+  const noFacts = () => false;
+  assert.deepEqual(pickLeads(leads, {}, noFacts).map((l) => l.slug), ['grill']);
+  assert.deepEqual(pickLeads(leads, { top: 5 }, noFacts).map((l) => l.slug), ['grill', 'plumber']);
+  const typed = (l) => l.slug === 'thin-truck';
+  assert.deepEqual(pickLeads(leads, {}, typed).map((l) => l.slug), ['thin-truck']);
+  assert.deepEqual(pickLeads(leads, { slug: 'asked-us-not-to' }, noFacts), []);
 });

@@ -2,8 +2,8 @@
 // The robot: rebuilds the best leads with the same six prompts you use by hand,
 // then sends one "ready to call" message.
 //
-//   npm run rebuild -- --you Sam                 the top 3 leads scoring 40 or more
-//   npm run rebuild -- --you Sam --top 5 --min 30
+//   npm run rebuild -- --you Sam                 the best lead scoring 40 or more
+//   npm run rebuild -- --you Sam --top 3 --min 30   the best 3 scoring 30 or more
 //   npm run rebuild -- --you Sam --slug joes-diner-com   one business
 //   npm run rebuild -- --you Sam --dry-run       show what it would do
 //
@@ -58,16 +58,33 @@ export function checkPreview(html, lead) {
   return problems;
 }
 
+const factsFile = (lead) => path.join(SITES_DIR, lead.slug, 'old', 'facts.txt');
+const needsFacts = (lead, words) =>
+  `needs facts: the old site shows the robot only ${words ?? 'a few'} words. Open it in your browser, `
+  + `type the menu or services, hours, phone and address into sites/${lead.slug}/old/facts.txt, then run the same command again.`;
+
+// Which leads to rebuild: the best-scoring ones still waiting, plus any that
+// stopped for facts once someone has typed old/facts.txt (those go first).
+export function pickLeads(leads, { slug, min = 40, top = 1 } = {}, hasFacts = (l) => existsSync(factsFile(l))) {
+  if (slug) return leads.filter((l) => l.slug === slug && !l.doNotCall);
+  const waiting = (l) => ['graded', 'found'].includes(l.status) || (l.status === 'needs-facts' && hasFacts(l));
+  return leads
+    .filter((l) => !l.doNotCall && l.grade?.score >= min && waiting(l))
+    .sort((a, b) => (b.status === 'needs-facts') - (a.status === 'needs-facts') || b.grade.score - a.grade.score)
+    .slice(0, top);
+}
+
 async function rebuildOne(lead, you) {
   const dir = path.join(SITES_DIR, lead.slug);
   if (!existsSync(path.join(dir, 'job.json'))) {
     const town = lead.address?.split(', ').slice(-2).join(', ') || lead.area || '';
     const saved = await saveSite({ url: lead.website, name: lead.name, town, slug: lead.slug });
-    if (saved.thin && !existsSync(path.join(dir, 'old', 'facts.txt'))) {
+    if (saved.thin && !existsSync(factsFile(lead))) {
       lead.status = 'needs-facts';
-      return `needs facts: only ${saved.words} words came through. Type them into sites/${lead.slug}/old/facts.txt and run again.`;
+      return needsFacts(lead, saved.words);
     }
   }
+  if (lead.status === 'needs-facts' && !existsSync(factsFile(lead))) return needsFacts(lead);
   const job = { ...JSON.parse(await readFile(path.join(dir, 'job.json'), 'utf8')), you };
   const log = path.join(dir, 'rebuild.log');
   const prompts = (await readdir(PROMPTS_DIR)).filter((f) => /^\d\d-.*\.md$/.test(f)).sort();
@@ -90,13 +107,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!args.you) { console.error('Tell me whose name goes on the preview banner: --you Sam'); process.exit(2); }
   const leads = await loadLeads();
   const min = Number(args.min ?? 40);
-  const picked = args.slug
-    ? leads.filter((l) => l.slug === args.slug && !l.doNotCall)
-    : leads
-      .filter((l) => l.grade?.score >= min && !l.doNotCall && ['graded', 'found'].includes(l.status))
-      .sort((a, b) => b.grade.score - a.grade.score)
-      .slice(0, Number(args.top ?? 3));
-  if (!picked.length) { console.log(`No leads to rebuild (need status "graded" and a score of ${min} or more). Run npm run find and npm run grade first.`); process.exit(0); }
+  const picked = pickLeads(leads, { slug: args.slug, min, top: Number(args.top ?? 1) });
+  if (!picked.length) { console.log(`No leads to rebuild (need status "graded" and a score of ${min} or more; a lead that stopped for facts comes back once its old/facts.txt exists). Run npm run find and npm run grade first.`); process.exit(0); }
 
   console.log(`Rebuilding ${picked.length}: ${picked.map((l) => l.name).join(', ')}`);
   if (args['dry-run']) process.exit(0);
