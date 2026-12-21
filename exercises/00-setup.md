@@ -3,9 +3,9 @@
 You need three things, about 20 minutes, and a parent nearby.
 
 1. **Node.js 20 or newer.** Download it from nodejs.org and install it. Check it in Terminal: `node --version`.
-2. **Claude Code, on an adult's account.** Claude Code is the AI that writes the website while you give the directions. Claude is only for people 18 and over:
-   - **Under 18:** your parent installs Claude Code (instructions at claude.com/claude-code) and signs in with their own account. You write every prompt and check every result; your parent sends the prompts.
-   - **18 or older:** install it yourself, run `claude` once, and sign in with your own account.
+2. **An AI coding agent you are allowed to use.** It writes the website while you give the directions. Claude is only for people 18 and over, so pick by age:
+   - **18 or older: Claude Code.** Install it with the instructions at claude.com/claude-code, run `claude` once, and sign in with your own account.
+   - **13 to 17: Codex**, OpenAI's coding agent. OpenAI allows 13- to 17-year-olds with a parent's permission. Your parent sets up your ChatGPT account (the Plus plan includes Codex). Install it with `npm install -g @openai/codex`, run `codex` once, and choose Sign in with ChatGPT. The six prompts work in Codex exactly as written: type `codex` wherever these exercises say `claude`.
 3. **This repo.** In Terminal:
 
 ```bash

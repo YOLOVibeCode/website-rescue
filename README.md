@@ -57,7 +57,7 @@ To try the board with a different list (a demo, or a second town), set `LEADS_FI
 3. **People make the calls.** Business numbers, business hours, a parent nearby, from a business line. No robocalls, no automatic texts. "Don't call again" means never.
 4. **Money goes through a parent.** The family business invoices, and the parent signs.
 5. **No passwords on the phone.** A parent handles domain and hosting access after a yes.
-6. **An adult runs Claude.** Claude is only for people 18 and over. A teenager writes and checks every prompt; a parent sends them from the parent's own account and runs the robot.
+6. **The right AI for your age.** Claude is only for people 18 and over. Teenagers 13 to 17 use OpenAI's Codex on their own ChatGPT account, with a parent's permission, and the six prompts work there as written. The robot runs on Claude, so an adult starts it.
 
 Your real leads (`leads.json`) and rebuilt sites (`sites/`) stay on your computer: `.gitignore` keeps them out of git.
 
