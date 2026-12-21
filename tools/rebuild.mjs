@@ -5,6 +5,7 @@
 //   npm run rebuild -- --you Sam                 the best lead scoring 40 or more
 //   npm run rebuild -- --you Sam --top 3 --min 30   the best 3 scoring 30 or more
 //   npm run rebuild -- --you Sam --slug joes-diner-com   one business
+//   npm run rebuild -- --you Sam --slug joes-diner-com --again   build over a page that is already there
 //   npm run rebuild -- --you Sam --dry-run       show what it would do
 //
 // Needs Claude Code installed and signed in (the `claude` command).
@@ -59,22 +60,26 @@ export function checkPreview(html, lead) {
 }
 
 const factsFile = (lead) => path.join(SITES_DIR, lead.slug, 'old', 'facts.txt');
+const pageFile = (lead) => path.join(SITES_DIR, lead.slug, 'index.html');
 const needsFacts = (lead, words) =>
   `needs facts: the old site shows the robot only ${words ?? 'a few'} words. Open it in your browser, `
   + `type the menu or services, hours, phone and address into sites/${lead.slug}/old/facts.txt, then run the same command again.`;
 
 // Which leads to rebuild: the best-scoring ones still waiting, plus any that
 // stopped for facts once someone has typed old/facts.txt (those go first).
-export function pickLeads(leads, { slug, min = 40, top = 1 } = {}, hasFacts = (l) => existsSync(factsFile(l))) {
+// A lead that already has a page (built by hand) or a preview online is never
+// picked, so the robot cannot write over someone's work.
+export function pickLeads(leads, { slug, min = 40, top = 1 } = {},
+  hasFacts = (l) => existsSync(factsFile(l)), hasPage = (l) => existsSync(pageFile(l))) {
   if (slug) return leads.filter((l) => l.slug === slug && !l.doNotCall);
   const waiting = (l) => ['graded', 'found'].includes(l.status) || (l.status === 'needs-facts' && hasFacts(l));
   return leads
-    .filter((l) => !l.doNotCall && l.grade?.score >= min && waiting(l))
+    .filter((l) => !l.doNotCall && !l.previewUrl && !hasPage(l) && l.grade?.score >= min && waiting(l))
     .sort((a, b) => (b.status === 'needs-facts') - (a.status === 'needs-facts') || b.grade.score - a.grade.score)
     .slice(0, top);
 }
 
-async function rebuildOne(lead, you) {
+async function rebuildOne(lead, you, again = false) {
   const dir = path.join(SITES_DIR, lead.slug);
   if (!existsSync(path.join(dir, 'job.json'))) {
     const town = lead.address?.split(', ').slice(-2).join(', ') || lead.area || '';
@@ -85,6 +90,9 @@ async function rebuildOne(lead, you) {
     }
   }
   if (lead.status === 'needs-facts' && !existsSync(factsFile(lead))) return needsFacts(lead);
+  if (existsSync(pageFile(lead)) && !again) {
+    return `already has a page (built by hand or by an earlier run), so the robot left it alone. Add --again to build over it.`;
+  }
   const job = { ...JSON.parse(await readFile(path.join(dir, 'job.json'), 'utf8')), you };
   const log = path.join(dir, 'rebuild.log');
   const prompts = (await readdir(PROMPTS_DIR)).filter((f) => /^\d\d-.*\.md$/.test(f)).sort();
@@ -117,7 +125,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const lead of picked) {
     console.log(`\n${lead.name} (${lead.website})`);
     try {
-      const result = await rebuildOne(lead, args.you);
+      const result = await rebuildOne(lead, args.you, Boolean(args.again));
       console.log(`   -> ${result}`);
       if (result === 'ready') ready.push(lead.name);
     } catch (e) {

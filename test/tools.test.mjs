@@ -95,3 +95,10 @@ test('the robot takes one lead at a time and comes back for typed facts', () => 
   assert.deepEqual(pickLeads(leads, {}, typed).map((l) => l.slug), ['thin-truck']);
   assert.deepEqual(pickLeads(leads, { slug: 'asked-us-not-to' }, noFacts), []);
 });
+
+test('the robot never picks a site that already has a page or a preview online', () => {
+  const lead = (slug, score, extra = {}) => ({ slug, status: 'graded', grade: { score }, ...extra });
+  const leads = [lead('built-by-hand', 70), lead('online', 65, { previewUrl: 'https://preview.example/a' }), lead('waiting', 50)];
+  const builtByHand = (l) => l.slug === 'built-by-hand';
+  assert.deepEqual(pickLeads(leads, { top: 5 }, () => false, builtByHand).map((l) => l.slug), ['waiting']);
+});

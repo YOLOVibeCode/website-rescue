@@ -39,6 +39,7 @@ Keep these settings in a `.env` file or your password manager, never in the code
 - It never calls or texts a business. Only people make calls.
 - It never puts a preview online. A parent does, after reading it.
 - It never rebuilds a business marked **Do not call**.
+- It never writes over a site that already has a page, whether you built it by hand or it is already online. To build one over on purpose, name it with `--slug` and add `--again`.
 
 ## How much it costs
 
