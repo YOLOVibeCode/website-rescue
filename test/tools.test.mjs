@@ -102,3 +102,11 @@ test('the robot never picks a site that already has a page or a preview online',
   const builtByHand = (l) => l.slug === 'built-by-hand';
   assert.deepEqual(pickLeads(leads, { top: 5 }, () => false, builtByHand).map((l) => l.slug), ['waiting']);
 });
+
+test('--area keeps the robot in one town', () => {
+  const lead = (slug, score, area) => ({ slug, status: 'graded', grade: { score }, area });
+  const leads = [lead('northlake-cafe', 60, 'Northlake, TX'), lead('justin-garage', 45, 'Justin, TX')];
+  const none = () => false;
+  assert.deepEqual(pickLeads(leads, { area: 'justin, tx ' }, none, none).map((l) => l.slug), ['justin-garage']);
+  assert.deepEqual(pickLeads(leads, {}, none, none).map((l) => l.slug), ['northlake-cafe']);
+});

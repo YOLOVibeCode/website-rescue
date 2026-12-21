@@ -4,6 +4,7 @@
 //
 //   npm run rebuild -- --you Sam                 the best lead scoring 40 or more
 //   npm run rebuild -- --you Sam --top 3 --min 30   the best 3 scoring 30 or more
+//   npm run rebuild -- --you Sam --area "Justin, TX"   only leads scouted near that town
 //   npm run rebuild -- --you Sam --slug joes-diner-com   one business
 //   npm run rebuild -- --you Sam --slug joes-diner-com --again   build over a page that is already there
 //   npm run rebuild -- --you Sam --dry-run       show what it would do
@@ -69,12 +70,13 @@ const needsFacts = (lead, words) =>
 // stopped for facts once someone has typed old/facts.txt (those go first).
 // A lead that already has a page (built by hand) or a preview online is never
 // picked, so the robot cannot write over someone's work.
-export function pickLeads(leads, { slug, min = 40, top = 1 } = {},
+export function pickLeads(leads, { slug, min = 40, top = 1, area } = {},
   hasFacts = (l) => existsSync(factsFile(l)), hasPage = (l) => existsSync(pageFile(l))) {
   if (slug) return leads.filter((l) => l.slug === slug && !l.doNotCall);
   const waiting = (l) => ['graded', 'found'].includes(l.status) || (l.status === 'needs-facts' && hasFacts(l));
+  const inArea = (l) => !area || (l.area || '').trim().toLowerCase() === String(area).trim().toLowerCase();
   return leads
-    .filter((l) => !l.doNotCall && !l.previewUrl && !hasPage(l) && l.grade?.score >= min && waiting(l))
+    .filter((l) => !l.doNotCall && !l.previewUrl && !hasPage(l) && l.grade?.score >= min && waiting(l) && inArea(l))
     .sort((a, b) => (b.status === 'needs-facts') - (a.status === 'needs-facts') || b.grade.score - a.grade.score)
     .slice(0, top);
 }
@@ -115,8 +117,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!args.you) { console.error('Tell me whose name goes on the preview banner: --you Sam'); process.exit(2); }
   const leads = await loadLeads();
   const min = Number(args.min ?? 40);
-  const picked = pickLeads(leads, { slug: args.slug, min, top: Number(args.top ?? 1) });
-  if (!picked.length) { console.log(`No leads to rebuild (need status "graded" and a score of ${min} or more; a lead that stopped for facts comes back once its old/facts.txt exists). Run npm run find and npm run grade first.`); process.exit(0); }
+  const picked = pickLeads(leads, { slug: args.slug, min, top: Number(args.top ?? 1), area: args.area });
+  if (!picked.length) { console.log(`No leads to rebuild${args.area ? ` in ${args.area}` : ''} (need status "graded" and a score of ${min} or more; a lead that stopped for facts comes back once its old/facts.txt exists). Run npm run find and npm run grade first.`); process.exit(0); }
 
   console.log(`Rebuilding ${picked.length}: ${picked.map((l) => l.name).join(', ')}`);
   if (args['dry-run']) process.exit(0);

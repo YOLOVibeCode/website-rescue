@@ -1,6 +1,8 @@
 # Exercise 3: rebuild it with vibe coding
 
-Vibe coding means you describe what you want in plain English and Claude writes the code. You paste six prompts, one at a time, and read each answer before sending the next. Plan on about an hour for your first site.
+Vibe coding means you describe what you want in plain English and Claude writes the code. You send six prompts, one at a time, and check each result before sending the next. Plan on about an hour for your first site.
+
+**Under 18?** Claude is only for people 18 and over, so your parent sends the prompts from their account. You write each one in a file called `my-prompts.md` in the site's folder, your parent sends it, and you check what came back. You run `save` yourself; the `claude` line below is your parent's.
 
 ## Set up, once per business
 

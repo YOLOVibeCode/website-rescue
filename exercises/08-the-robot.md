@@ -1,6 +1,6 @@
 # Level up: the robot
 
-After you have rebuilt one site by hand, the robot does the same steps for a whole area and sends one message when previews are ready. It uses the exact six prompts you already know, so you can read everything it did.
+After you have rebuilt one site by hand, the robot does the same steps for a whole area and sends one message when previews are ready. It uses the exact six prompts you already know, so you can read everything it did. The robot runs Claude, so an adult runs it: Claude is only for people 18 and over.
 
 ```bash
 npm run find -- --near "Your Town, ST" --km 8     # 1. find businesses with websites
@@ -40,6 +40,8 @@ Keep these settings in a `.env` file or your password manager, never in the code
 - It never puts a preview online. A parent does, after reading it.
 - It never rebuilds a business marked **Do not call**.
 - It never writes over a site that already has a page, whether you built it by hand or it is already online. To build one over on purpose, name it with `--slug` and add `--again`.
+
+When two people share one computer and scout different towns, add `--area "Town, ST"` (the same words you gave `find --near`) so the robot only picks businesses from that town.
 
 ## How much it costs
 

@@ -2,7 +2,7 @@
 
 A workbook and a small toolkit for teenagers who want to earn their first few hundred dollars by rebuilding local business websites with AI, a parent at their side.
 
-The loop is simple. Find a local business whose website is missing, old, or hard to use on a phone. Rebuild it with vibe coding: you give Claude Code six plain-English prompts, and it writes the site. A parent puts up a private preview. You call the owner, send the link, and quote a price. When they say yes, the site goes live and you get paid.
+The loop is simple. Find a local business whose website is missing, old, or hard to use on a phone. Rebuild it with vibe coding: you write six plain-English prompts, and Claude Code builds the site from them. A parent puts up a private preview. You call the owner, send the link, and quote a price. When they say yes, the site goes live and you get paid.
 
 Once you have done one by hand, a robot runs the same steps for a whole area and sends a "ready" message, and a call board lines up the calls with a script for each one.
 
@@ -57,6 +57,7 @@ To try the board with a different list (a demo, or a second town), set `LEADS_FI
 3. **People make the calls.** Business numbers, business hours, a parent nearby, from a business line. No robocalls, no automatic texts. "Don't call again" means never.
 4. **Money goes through a parent.** The family business invoices, and the parent signs.
 5. **No passwords on the phone.** A parent handles domain and hosting access after a yes.
+6. **An adult runs Claude.** Claude is only for people 18 and over. A teenager writes and checks every prompt; a parent sends them from the parent's own account and runs the robot.
 
 Your real leads (`leads.json`) and rebuilt sites (`sites/`) stay on your computer: `.gitignore` keeps them out of git.
 
